@@ -59,25 +59,25 @@ cd git-autopilot
 
 1.  Open your browser and navigate to:
     ```
-    https://localhost:8081
+    https://<ip>:8081
     ```
-    *(Note: If you encounter certificate errors, accept them or use `http://` if your setup allows it, but `https` is recommended for security.)*
+    *(Note: If you encounter certificate errors, accept them)*
 
-2.  **Sign In**:
-    *   Username: `admin`
-    *   Password: `admin123`
-    *   *(Follow any on-screen prompts to change your password or complete the initial setup.)*
+2.  **Register device**:
+    *   Input your email
+    *   Check your email for the active notification
+    *   Config Git server (github apikey)
+    *   Wait for app restart
 
 3.  **Enable AI Service**:
     *   Go to **Billing**.
-    *   Click **Enable AI Service**.
+    *   Click **Recharge**.
+    *   AI service is ready when available credit > 0
 
 4.  **Initialize Repository**:
-    *   Go to **Settings**.
-    *   Navigate to **Init Repo**.
-    *   Click **Refresh** to load your GitHub repositories.
-    *   Select the repository you wish to work with.
-    *   Click **Init**.
+    *   Go to **Task Monitor**.
+    *   Navigate to **Repository**.
+    *   Click **Init** to the repo you are work on.
 
 ## 📝 Workflow: How to Use
 
@@ -97,22 +97,20 @@ Once initialized, you can drive your development by creating GitHub Issues.
 After saving the issue:
 
 1.  **Add Label**: Assign the label `ai:autopilot` to the issue.
-2.  **Monitor Status**:
-    *   The task will appear in the **Task Monitor** within the Git Autopilot UI with status **AI Analysis**.
-    *   The AI will analyze the issue and prepare a plan/implementation.
+2.  **Assign To Youself**: Assign the issue to the user of the github apikey owner
+3.  **Monitor Status**:
+    *   The task will appear in the **Task Monitor** shortly.
+    *   Click `refresh` when not show in the list for a long time.
 
-### Step 3: Execution
+### AI Labels
+`ai:autopilot`: AI auto finish the `TASK` or `BUG` including unit test.
+`ai:analysis` : AI analysis the code and the task, gives a design or developing plan in the comment.
 
-You have two options to proceed:
+### Supported prefix in issue title
 
-**Option A: Wait for Analysis (Recommended)**
-1.  Wait until the **AI Analysis** is complete in the Task Monitor.
-2.  Go back to GitHub and **Assign the task to yourself**.
-3.  The task will reappear in the Task Monitor with status **Task Processing**. The tool will now begin executing the code changes.
-
-**Option B: Immediate Execution**
-1.  Immediately after assigning the `ai:autopilot` label, **Assign the task to yourself** in GitHub without waiting for the analysis to finish.
-2.  The system will automatically handle the analysis and processing in sequence.
+`[TASK]`: A feature to implement.
+`[BUG]`: A bug is reported and needs to be fix.
+`[PR]`: A pull request that have merge issue. `ai:autopilot` only.
 
 ## 🏗️ Building a Custom Language Development Environment
 
