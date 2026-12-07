@@ -2,7 +2,7 @@
 set -e
 
 # Valid environments
-VALID_ENVS=("esp32" "esp8266" "go_nodejs" "android")
+VALID_ENVS=("go_nodejs" "rust")
 
 # Get script directory (repo root)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -2,18 +2,16 @@
 
 Git Autopilot is an AI-powered tool that bridges your GitHub repository with local development environments. It automates the workflow by analyzing GitHub Issues, processing them with AI, and executing the necessary coding tasks in your local workspace.
 
-This repository contains multiple directories, each tailored for specific development environments (e.g., ESP32, ESP8266).
+This repository contains multiple directories, each tailored for specific development environments (e.g., Go/Node.js, Rust).
 
 ## 📂 Repository Structure
 
-The project is organized by hardware/development platform. Each folder contains the necessary configurations and Docker setups for that specific target.
+The project is organized by development platform. Each folder contains the necessary configurations and Docker setups for that specific target.
 
 | Directory | Description | Status |
 | :--- | :--- | :--- |
-| `esp32/` | Configuration and tooling for ESP32 development | ✅ Active |
-| `esp8266/` | Configuration and tooling for ESP8266 development | ✅ Active |
 | `go_nodejs/` | Configuration and tooling for Go/Node.js development | ✅ Active |
-| `android/` | Configuration and tooling for Android development | ✅ Active |
+| `rust/` | Configuration and tooling for Rust development | ✅ Active |
 | `...` | *(More platforms coming soon)* | 🚧 Planned |
 
 ## 🛠️ Prerequisites
@@ -52,10 +50,11 @@ git clone https://github.com/KodeSurge/git-autopilot.git
 
 # Launch the desired environment (automatically stops any running environment)
 cd git-autopilot
-./start.sh esp32
+./start.sh rust
 ```
 
-*Available environments: `esp32`, `esp8266`, `go_nodejs`, `android`*
+*Available environments: `go_nodejs`, `rust`*
+
 ### 3. Initial Configuration (Web UI)
 
 1.  Open your browser and navigate to:
@@ -114,6 +113,118 @@ You have two options to proceed:
 **Option B: Immediate Execution**
 1.  Immediately after assigning the `ai:autopilot` label, **Assign the task to yourself** in GitHub without waiting for the analysis to finish.
 2.  The system will automatically handle the analysis and processing in sequence.
+
+## 🏗️ Building a Custom Language Development Environment
+
+To add a new language/runtime environment (e.g., Rust, Python, C++, etc.), follow the steps below. The **Rust** environment included in this repo serves as a complete worked example.
+
+### Step 1: Create a Directory
+
+Create a new directory at the repo root named after your target language or platform.
+
+```bash
+mkdir rust
+```
+
+### Step 2: Create the `Dockerfile`
+
+The Dockerfile should:
+
+1.  Use an existing base image that already contains the Git Autopilot runtime. In this case, `kodesurge/autopilot-go:latest` (based on Ubuntu 24.04) is used as the starting point.
+2.  Install the language toolchain and any system-level dependencies (compilers, libraries, etc.).
+3.  Set the necessary environment variables (e.g., `PATH`, `CARGO_HOME`).
+4.  Verify the installation.
+
+**Example — Rust `Dockerfile`:**
+
+```dockerfile
+FROM kodesurge/autopilot-go:latest
+
+# Install system-level prerequisites
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        curl \
+        build-essential \
+        pkg-config \
+        libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Rust toolchain via rustup
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+ENV PATH="/root/.cargo/bin:${PATH}"
+ENV CARGO_HOME="/root/.cargo"
+ENV RUSTUP_HOME="/root/.rustup"
+
+# Install common Rust development tools
+RUN rustup component add rustfmt clippy rust-analyzer rust-src
+
+# Verify installation
+RUN rustc --version && cargo --version
+```
+
+### Step 3: Create the `docker-compose.yml`
+
+This file mirrors the structure of the other environments. The key difference for a locally built image is the `build` block, which tells Docker Compose to build the image from the Dockerfile in the same directory before starting the service.
+
+**Example — Rust `docker-compose.yml`:**
+
+```yaml
+version: '3.8'
+
+services:
+  autopilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      image: kodesurge/autopilot-rust:latest
+
+    container_name: autopilot-dev
+    privileged: true
+    ports:
+      - "8081:8081"
+    volumes:
+      - ../data:/data
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  docling:
+    image: ghcr.io/docling-project/docling-rs-serve:2.8
+    ports:
+      - "5001:5001"
+```
+
+> **Note:** Environments that use a pre-built image (e.g., `go_nodejs`) reference it with `image: kodesurge/autopilot-go:latest`. Environments that build from source use the `build` block shown above.
+
+### Step 4: Register the Environment in `start.sh`
+
+Add the new directory name to the `VALID_ENVS` array in `start.sh` so that `./start.sh <env>` works for your new environment.
+
+```bash
+# In start.sh
+VALID_ENVS=("go_nodejs" "rust")
+```
+
+### Step 5: Launch the Environment
+
+```bash
+./start.sh rust
+```
+
+Docker Compose will build the image from the Dockerfile on first launch and then start both the `autopilot` and `docling` services.
+
+### Checklist for New Environments
+
+| Step | Action |
+| :--- | :--- |
+| ✅ | Create a new directory for the environment |
+| ✅ | Write a `Dockerfile` based on `kodesurge/autopilot-go:latest` (or another suitable base) with the language toolchain installed |
+| ✅ | Write a `docker-compose.yml` with `build` context, `autopilot` and `docling` services |
+| ✅ | Add the environment name to `VALID_ENVS` in `start.sh` |
+| ✅ | Add a row to the Repository Structure table in this README |
+| ✅ | Add tests in `tests/test_docker_compose.py` for the new compose file |
 
 ## 🔧 Troubleshooting
 
