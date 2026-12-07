@@ -2,18 +2,16 @@
 
 Git Autopilot is an AI-powered tool that bridges your GitHub repository with local development environments. It automates the workflow by analyzing GitHub Issues, processing them with AI, and executing the necessary coding tasks in your local workspace.
 
-This repository contains multiple directories, each tailored for specific development environments (e.g., ESP32, ESP8266).
+This repository contains multiple directories, each tailored for specific development environments (e.g., Go/Node.js, Rust).
 
 ## 📂 Repository Structure
 
-The project is organized by hardware/development platform. Each folder contains the necessary configurations and Docker setups for that specific target.
+The project is organized by development platform. Each folder contains the necessary configurations and Docker setups for that specific target.
 
 | Directory | Description | Status |
 | :--- | :--- | :--- |
-| `esp32/` | Configuration and tooling for ESP32 development | ✅ Active |
-| `esp8266/` | Configuration and tooling for ESP8266 development | ✅ Active |
 | `go_nodejs/` | Configuration and tooling for Go/Node.js development | ✅ Active |
-| `android/` | Configuration and tooling for Android development | ✅ Active |
+| `rust/` | Configuration and tooling for Rust development | ✅ Active |
 | `...` | *(More platforms coming soon)* | 🚧 Planned |
 
 ## 🛠️ Prerequisites
@@ -52,33 +50,34 @@ git clone https://github.com/KodeSurge/git-autopilot.git
 
 # Launch the desired environment (automatically stops any running environment)
 cd git-autopilot
-./start.sh esp32
+./start.sh rust
 ```
 
-*Available environments: `esp32`, `esp8266`, `go_nodejs`, `android`*
+*Available environments: `go_nodejs`, `rust`*
+
 ### 3. Initial Configuration (Web UI)
 
 1.  Open your browser and navigate to:
     ```
-    https://localhost:8081
+    https://<ip>:8081
     ```
-    *(Note: If you encounter certificate errors, accept them or use `http://` if your setup allows it, but `https` is recommended for security.)*
+    *(Note: If you encounter certificate errors, accept them)*
 
-2.  **Sign In**:
-    *   Username: `admin`
-    *   Password: `admin123`
-    *   *(Follow any on-screen prompts to change your password or complete the initial setup.)*
+2.  **Register device**:
+    *   Input your email
+    *   Check your email for the active notification
+    *   Config Git server (github apikey)
+    *   Wait for app restart
 
 3.  **Enable AI Service**:
     *   Go to **Billing**.
-    *   Click **Enable AI Service**.
+    *   Click **Recharge**.
+    *   AI service is ready when available credit > 0
 
 4.  **Initialize Repository**:
-    *   Go to **Settings**.
-    *   Navigate to **Init Repo**.
-    *   Click **Refresh** to load your GitHub repositories.
-    *   Select the repository you wish to work with.
-    *   Click **Init**.
+    *   Go to **Task Monitor**.
+    *   Navigate to **Repository**.
+    *   Click **Init** to the repo you are work on.
 
 ## 📝 Workflow: How to Use
 
@@ -98,22 +97,132 @@ Once initialized, you can drive your development by creating GitHub Issues.
 After saving the issue:
 
 1.  **Add Label**: Assign the label `ai:autopilot` to the issue.
-2.  **Monitor Status**:
-    *   The task will appear in the **Task Monitor** within the Git Autopilot UI with status **AI Analysis**.
-    *   The AI will analyze the issue and prepare a plan/implementation.
+2.  **Assign To Youself**: Assign the issue to the user of the github apikey owner
+3.  **Monitor Status**:
+    *   The task will appear in the **Task Monitor** shortly.
+    *   Click `refresh` when not show in the list for a long time.
 
-### Step 3: Execution
+### AI Labels
+`ai:autopilot`: AI auto finish the `TASK` or `BUG` including unit test.
+`ai:analysis` : AI analysis the code and the task, gives a design or developing plan in the comment.
 
-You have two options to proceed:
+### Supported prefix in issue title
 
-**Option A: Wait for Analysis (Recommended)**
-1.  Wait until the **AI Analysis** is complete in the Task Monitor.
-2.  Go back to GitHub and **Assign the task to yourself**.
-3.  The task will reappear in the Task Monitor with status **Task Processing**. The tool will now begin executing the code changes.
+`[TASK]`: A feature to implement.
+`[BUG]`: A bug is reported and needs to be fix.
+`[PR]`: A pull request that have merge issue. `ai:autopilot` only.
 
-**Option B: Immediate Execution**
-1.  Immediately after assigning the `ai:autopilot` label, **Assign the task to yourself** in GitHub without waiting for the analysis to finish.
-2.  The system will automatically handle the analysis and processing in sequence.
+## 🏗️ Building a Custom Language Development Environment
+
+To add a new language/runtime environment (e.g., Rust, Python, C++, etc.), follow the steps below. The **Rust** environment included in this repo serves as a complete worked example.
+
+### Step 1: Create a Directory
+
+Create a new directory at the repo root named after your target language or platform.
+
+```bash
+mkdir rust
+```
+
+### Step 2: Create the `Dockerfile`
+
+The Dockerfile should:
+
+1.  Use an existing base image that already contains the Git Autopilot runtime. In this case, `kodesurge/autopilot-go:latest` (based on Ubuntu 24.04) is used as the starting point.
+2.  Install the language toolchain and any system-level dependencies (compilers, libraries, etc.).
+3.  Set the necessary environment variables (e.g., `PATH`, `CARGO_HOME`).
+4.  Verify the installation.
+
+**Example — Rust `Dockerfile`:**
+
+```dockerfile
+FROM kodesurge/autopilot-go:latest
+
+# Install system-level prerequisites
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        curl \
+        build-essential \
+        pkg-config \
+        libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Rust toolchain via rustup
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+ENV PATH="/root/.cargo/bin:${PATH}"
+ENV CARGO_HOME="/root/.cargo"
+ENV RUSTUP_HOME="/root/.rustup"
+
+# Install common Rust development tools
+RUN rustup component add rustfmt clippy rust-analyzer rust-src
+
+# Verify installation
+RUN rustc --version && cargo --version
+```
+
+### Step 3: Create the `docker-compose.yml`
+
+This file mirrors the structure of the other environments. The key difference for a locally built image is the `build` block, which tells Docker Compose to build the image from the Dockerfile in the same directory before starting the service.
+
+**Example — Rust `docker-compose.yml`:**
+
+```yaml
+version: '3.8'
+
+services:
+  autopilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      image: kodesurge/autopilot-rust:latest
+
+    container_name: autopilot-dev
+    privileged: true
+    ports:
+      - "8081:8081"
+    volumes:
+      - ../data:/data
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  docling:
+    image: ghcr.io/docling-project/docling-rs-serve:2.8
+    ports:
+      - "5001:5001"
+```
+
+> **Note:** Environments that use a pre-built image (e.g., `go_nodejs`) reference it with `image: kodesurge/autopilot-go:latest`. Environments that build from source use the `build` block shown above.
+
+### Step 4: Register the Environment in `start.sh`
+
+Add the new directory name to the `VALID_ENVS` array in `start.sh` so that `./start.sh <env>` works for your new environment.
+
+```bash
+# In start.sh
+VALID_ENVS=("go_nodejs" "rust")
+```
+
+### Step 5: Launch the Environment
+
+```bash
+./start.sh rust
+```
+
+Docker Compose will build the image from the Dockerfile on first launch and then start both the `autopilot` and `docling` services.
+
+### Checklist for New Environments
+
+| Step | Action |
+| :--- | :--- |
+| ✅ | Create a new directory for the environment |
+| ✅ | Write a `Dockerfile` based on `kodesurge/autopilot-go:latest` (or another suitable base) with the language toolchain installed |
+| ✅ | Write a `docker-compose.yml` with `build` context, `autopilot` and `docling` services |
+| ✅ | Add the environment name to `VALID_ENVS` in `start.sh` |
+| ✅ | Add a row to the Repository Structure table in this README |
+| ✅ | Add tests in `tests/test_docker_compose.py` for the new compose file |
 
 ## 🔧 Troubleshooting
 

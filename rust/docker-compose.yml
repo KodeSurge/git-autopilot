@@ -2,7 +2,10 @@ version: '3.8'
 
 services:
   autopilot:
-    image: kodesurge/autopilot-esp8266:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      image: kodesurge/autopilot-rust:latest
 
     container_name: autopilot-dev
     privileged: true
@@ -20,5 +23,3 @@ services:
     image: ghcr.io/docling-project/docling-rs-serve:2.8
     ports:
       - "5001:5001"
-
-
